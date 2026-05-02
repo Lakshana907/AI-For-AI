@@ -98,7 +98,12 @@ router.post("/chat/message", async (req, res): Promise<void> => {
     addGovernanceEvent(session, "masked", `Masked fields: ${inputResult.maskedFields.join(", ")}`, message);
   }
 
-  const { response: aiRaw, explanation } = await generateAIResponse(inputResult.processedContent);
+  const chatHistory = session.messages.slice(-20).map((m) => ({
+    role: m.role as "user" | "assistant",
+    content: m.content,
+  }));
+
+  const { response: aiRaw, explanation } = await generateAIResponse(inputResult.processedContent, chatHistory);
   const outputResult = processOutput(aiRaw, session);
 
   if (outputResult.wasBlocked) {
