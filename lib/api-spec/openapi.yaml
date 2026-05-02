@@ -3,13 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI for AI – Governance Layer API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: chat
+    description: Chat and AI message operations
+  - name: policies
+    description: User policy management
+  - name: analytics
+    description: Analytics and dashboard stats
+  - name: session
+    description: Session management
 paths:
   /healthz:
     get:
@@ -24,6 +32,197 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /chat/message:
+    post:
+      operationId: sendMessage
+      tags: [chat]
+      summary: Send a message to the AI
+      description: Sends a user message through the governance middleware and returns an AI response with trust scoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "200":
+          description: AI response with governance metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /chat/history:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get current session chat history
+      description: Returns the session-only chat history (not persisted)
+      responses:
+        "200":
+          description: List of chat messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatHistoryResponse"
+
+  /chat/clear:
+    post:
+      operationId: clearChatHistory
+      tags: [chat]
+      summary: Clear chat history (Erase My Data)
+      description: Clears all session data immediately
+      responses:
+        "200":
+          description: Session cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearSessionResponse"
+
+  /policies:
+    get:
+      operationId: getPolicies
+      tags: [policies]
+      summary: Get user policies
+      description: Returns the current session policies
+      responses:
+        "200":
+          description: List of user policies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoliciesResponse"
+
+    post:
+      operationId: createPolicy
+      tags: [policies]
+      summary: Create a new policy rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePolicyBody"
+      responses:
+        "201":
+          description: Policy created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+
+  /policies/{id}:
+    delete:
+      operationId: deletePolicy
+      tags: [policies]
+      summary: Delete a policy rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Policy deleted
+
+    patch:
+      operationId: updatePolicy
+      tags: [policies]
+      summary: Toggle or update a policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePolicyBody"
+      responses:
+        "200":
+          description: Policy updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+
+  /session/settings:
+    get:
+      operationId: getSessionSettings
+      tags: [session]
+      summary: Get session privacy settings
+      responses:
+        "200":
+          description: Current session settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionSettings"
+
+    patch:
+      operationId: updateSessionSettings
+      tags: [session]
+      summary: Update session privacy settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSessionSettingsBody"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionSettings"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get analytics dashboard summary
+      description: Returns session analytics including blocked inputs, privacy score, and risk distribution
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/risk-distribution:
+    get:
+      operationId: getRiskDistribution
+      tags: [analytics]
+      summary: Get risk score distribution for this session
+      responses:
+        "200":
+          description: Risk distribution data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskDistributionResponse"
+
+  /analytics/recent-events:
+    get:
+      operationId: getRecentEvents
+      tags: [analytics]
+      summary: Get recent governance events (blocked/warnings)
+      responses:
+        "200":
+          description: Recent events list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentEventsResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +233,278 @@ components:
       required:
         - status
 
+    SendMessageBody:
+      type: object
+      properties:
+        message:
+          type: string
+        language:
+          type: string
+          enum: [en, hi]
+          default: en
+      required:
+        - message
+
+    GovernanceAction:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [masked, blocked, warning, safe]
+        description:
+          type: string
+        field:
+          type: ["string", "null"]
+      required:
+        - type
+        - description
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        originalContent:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+        trustScore:
+          type: string
+          enum: [low, medium, high]
+        riskLevel:
+          type: string
+          enum: [safe, warning, blocked]
+        explanation:
+          type: ["string", "null"]
+        governanceActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/GovernanceAction"
+      required:
+        - id
+        - role
+        - content
+        - timestamp
+        - trustScore
+        - riskLevel
+        - governanceActions
+
+    ChatResponse:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        wasBlocked:
+          type: boolean
+        maskedFields:
+          type: array
+          items:
+            type: string
+      required:
+        - userMessage
+        - assistantMessage
+        - wasBlocked
+        - maskedFields
+
+    ChatHistoryResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+      required:
+        - messages
+
+    ClearSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+        - message
+
+    Policy:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [privacy, content, data, financial, custom]
+        active:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - category
+        - active
+        - createdAt
+
+    PoliciesResponse:
+      type: object
+      properties:
+        policies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Policy"
+      required:
+        - policies
+
+    CreatePolicyBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [privacy, content, data, financial, custom]
+      required:
+        - title
+        - description
+        - category
+
+    UpdatePolicyBody:
+      type: object
+      properties:
+        active:
+          type: boolean
+        title:
+          type: string
+        description:
+          type: string
+
+    SessionSettings:
+      type: object
+      properties:
+        privacyMode:
+          type: boolean
+        zeroDataRetention:
+          type: boolean
+        maskSensitiveData:
+          type: boolean
+        filterHarmfulContent:
+          type: boolean
+        language:
+          type: string
+          enum: [en, hi]
+      required:
+        - privacyMode
+        - zeroDataRetention
+        - maskSensitiveData
+        - filterHarmfulContent
+        - language
+
+    UpdateSessionSettingsBody:
+      type: object
+      properties:
+        privacyMode:
+          type: boolean
+        zeroDataRetention:
+          type: boolean
+        maskSensitiveData:
+          type: boolean
+        filterHarmfulContent:
+          type: boolean
+        language:
+          type: string
+          enum: [en, hi]
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        totalMessages:
+          type: integer
+        protectedInputs:
+          type: integer
+        riskyResponsesBlocked:
+          type: integer
+        privacyScore:
+          type: integer
+        warningsIssued:
+          type: integer
+        safeResponses:
+          type: integer
+        sessionDurationMinutes:
+          type: integer
+      required:
+        - totalMessages
+        - protectedInputs
+        - riskyResponsesBlocked
+        - privacyScore
+        - warningsIssued
+        - safeResponses
+        - sessionDurationMinutes
+
+    RiskDataPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+        color:
+          type: string
+      required:
+        - label
+        - count
+        - color
+
+    RiskDistributionResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskDataPoint"
+      required:
+        - data
+
+    GovernanceEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [blocked, warning, masked, safe]
+        description:
+          type: string
+        timestamp:
+          type: string
+        messageSnippet:
+          type: ["string", "null"]
+      required:
+        - id
+        - type
+        - description
+        - timestamp
+
+    RecentEventsResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/GovernanceEvent"
+      required:
+        - events
