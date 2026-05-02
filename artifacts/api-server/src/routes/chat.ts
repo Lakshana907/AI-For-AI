@@ -142,6 +142,7 @@ router.get("/chat/history", async (req, res): Promise<void> => {
   const sessionId = getSessionId(req, res);
   const session = getSession(sessionId);
 
+  res.setHeader("Cache-Control", "no-store");
   res.json(
     GetChatHistoryResponse.parse({
       messages: session.messages,

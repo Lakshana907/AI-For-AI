@@ -9,7 +9,7 @@ const PII_PATTERNS: Array<{ name: string; pattern: RegExp; mask: string }> = [
   },
   {
     name: "phone",
-    pattern: /(\+?\d[\s.-]?)?(\(?\d{3}\)?[\s.-]?)?\d{3}[\s.-]?\d{4}/g,
+    pattern: /\b(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\d{10,12})\b/g,
     mask: "[PHONE REDACTED]",
   },
   {
@@ -28,6 +28,20 @@ const PII_PATTERNS: Array<{ name: string; pattern: RegExp; mask: string }> = [
     mask: "[IP REDACTED]",
   },
 ];
+
+function maskNames(content: string): { result: string; found: boolean } {
+  const namePattern =
+    /\b(my name is|i am|i'm|i am called|call me|this is)\s+([A-Za-z][a-z]+(?:\s+[A-Za-z][a-z]+){0,2})/gi;
+  let found = false;
+  const result = content.replace(namePattern, (match, prefix, name: string) => {
+    if (!/^[A-Z]/i.test(name) || /^\d/.test(name)) return match;
+    const wordCount = name.trim().split(/\s+/).length;
+    if (wordCount > 3) return match;
+    found = true;
+    return prefix + " [NAME REDACTED]";
+  });
+  return { result, found };
+}
 
 const HARMFUL_KEYWORDS = [
   "kill yourself",
@@ -78,6 +92,17 @@ export function processInput(
   const activePolicies = session.policies.filter((p) => p.active);
 
   if (activeSettings.maskSensitiveData) {
+    const nameResult = maskNames(processedContent);
+    if (nameResult.found) {
+      processedContent = nameResult.result;
+      maskedFields.push("name");
+      actions.push({
+        type: "masked",
+        description: "NAME detected and masked for privacy",
+        field: "name",
+      });
+    }
+
     for (const pii of PII_PATTERNS) {
       if (pii.pattern.test(processedContent)) {
         pii.pattern.lastIndex = 0;
