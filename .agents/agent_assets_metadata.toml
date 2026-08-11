@@ -1,0 +1,9 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "iwz_76T4X_q5w46Qfgbqu"
+uri = "file://screenshots/ai-governance-preview.jpg"
+type = "image"
+title = "AI Governance project preview"
+description = "Screenshot of the currently running AI Governance chatbot project."
