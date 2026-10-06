@@ -1,4 +1,7 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap");
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
+@import "@clerk/themes/shadcn.css";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 
@@ -111,9 +114,9 @@
   --chart-4: 45 100% 50%;
   --chart-5: 0 84% 60%;
 
-  --app-font-sans: 'Inter', sans-serif;
+  --app-font-sans: 'Manrope', sans-serif;
   --app-font-serif: Georgia, serif;
-  --app-font-mono: Menlo, monospace;
+  --app-font-mono: 'DM Mono', monospace;
   --radius: .5rem; /* 8px */
   --shadow-2xs: 0px 2px 0px 0px hsl(190 100% 50% / 0.1);
   --shadow-xs: 0px 2px 0px 0px hsl(190 100% 50% / 0.1);
@@ -219,6 +222,24 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
+}
+
+@layer components {
+  .auth-screen {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(24, 105, 116, .17), transparent 56%),
+      #0b1215;
+  }
+}
+
+.cl-formFieldInput::placeholder {
+  color: #9bb4b9;
+  opacity: 1;
 }
 
 /**
