@@ -20,10 +20,14 @@ export const HealthCheckResponse = zod.object({
  * @summary Send a message to the AI
  */
 export const sendMessageBodyLanguageDefault = `en`;
+export const sendMessageBodyProviderDefault = `openai`;
 
 export const SendMessageBody = zod.object({
   message: zod.string(),
   language: zod.enum(["en", "hi"]).default(sendMessageBodyLanguageDefault),
+  provider: zod
+    .enum(["openai", "gemini"])
+    .default(sendMessageBodyProviderDefault),
 });
 
 export const SendMessageResponse = zod.object({

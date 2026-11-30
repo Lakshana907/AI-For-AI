@@ -42,16 +42,29 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
-  })),
-);
-
 app.use("/api", healthRouter);
-app.use("/api", requireAuth, router);
+
+if (!process.env.CLERK_SECRET_KEY) {
+  logger.error(
+    "CLERK_SECRET_KEY is not configured; protected API routes are disabled",
+  );
+  app.use("/api", (_req, res) => {
+    res.status(503).json({
+      error:
+        "API authentication is not configured. Set CLERK_SECRET_KEY in the API server environment.",
+    });
+  });
+} else {
+  app.use(
+    clerkMiddleware((req) => ({
+      publishableKey: publishableKeyFromHost(
+        getClerkProxyHost(req) ?? "",
+        process.env.CLERK_PUBLISHABLE_KEY,
+      ),
+    })),
+  );
+
+  app.use("/api", requireAuth, router);
+}
 
 export default app;

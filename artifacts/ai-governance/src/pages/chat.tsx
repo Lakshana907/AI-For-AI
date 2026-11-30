@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import {
   useSendMessage,
   useGetChatHistory,
@@ -63,7 +63,6 @@ function TrustBadge({ score }: { score: "low" | "medium" | "high" }) {
     </Badge>
   );
 }
-
 function RiskBadge({ level }: { level: "safe" | "warning" | "blocked" }) {
   if (level === "safe")
     return (
@@ -114,8 +113,10 @@ function MaskedContent({ content, isUser }: { content: string; isUser?: boolean 
 
 export function Chat() {
   const [input, setInput] = useState("");
+  const provider = "gemini" as const;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [initialized, setInitialized] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
 
   const { data: settings } = useGetSessionSettings({
     query: { queryKey: getGetSessionSettingsQueryKey() },
@@ -144,6 +145,7 @@ export function Chat() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || sendMessage.isPending) return;
+    setRequestError(null);
 
     const optimisticUser: ChatMessage = {
       id: `optimistic-${Date.now()}`,
@@ -159,7 +161,7 @@ export function Chat() {
     setMessages((prev) => [...prev, optimisticUser]);
 
     sendMessage.mutate(
-      { data: { message: input, language: isHi ? "hi" : "en" } },
+      { data: { message: input, language: isHi ? "hi" : "en", provider } },
       {
         onSuccess: (data) => {
           setInput("");
@@ -172,8 +174,11 @@ export function Chat() {
             ];
           });
         },
-        onError: () => {
+        onError: (error) => {
           setMessages((prev) => prev.filter((m) => m.id !== optimisticUser.id));
+          setRequestError(
+            error instanceof Error ? error.message : "Unable to send your message. Please try again.",
+          );
         },
       }
     );
@@ -314,10 +319,21 @@ export function Chat() {
 
       <div className="p-4 bg-background border-t border-border">
         <div className="max-w-3xl mx-auto">
+          <div className="max-w-3xl mx-auto mb-3 flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              AI Provider
+            </span>
+            <span className="h-9 rounded-md border border-border bg-card px-3 text-sm flex items-center">
+              Google Gemini
+            </span>
+          </div>
           <form onSubmit={handleSubmit} className="relative flex items-center">
             <Input
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setRequestError(null);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -339,6 +355,11 @@ export function Chat() {
               <Send className="w-4 h-4" />
             </Button>
           </form>
+          {requestError && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {requestError}
+            </p>
+          )}
           <div className="text-center mt-2 text-xs text-muted-foreground">
             <Shield className="w-3 h-3 inline-block mr-1" />
             {isHi

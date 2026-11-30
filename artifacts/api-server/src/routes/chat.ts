@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+﻿import { Router, type IRouter } from "express";
 import { randomUUID } from "crypto";
 import { getSession, clearSession, getOrCreateSessionId } from "../lib/session-store";
 import { processInput, processOutput, addGovernanceEvent } from "../lib/governance";
@@ -25,6 +25,36 @@ function getSessionId(req: any, res: any): string {
   return sessionId;
 }
 
+function getProviderErrorMessage(
+  provider: "openai" | "gemini",
+  error: unknown,
+): string {
+  const label = provider === "openai" ? "OpenAI" : "Google Gemini";
+  const otherProvider = provider === "openai" ? "Google Gemini" : "OpenAI";
+  const status =
+    typeof error === "object" && error !== null && "status" in error &&
+    typeof error.status === "number"
+      ? error.status
+      : undefined;
+  const code =
+    typeof error === "object" && error !== null && "code" in error &&
+    typeof error.code === "string"
+      ? error.code
+      : undefined;
+
+  if (provider === "openai" && code === "credit_balance_exhausted") {
+    return "OpenAI API credits are exhausted. Add billing credits or select Google Gemini.";
+  }
+  if (status === 429) {
+    return `${label} is rate-limited. Please try again shortly or select ${otherProvider}.`;
+  }
+  if (status === 503) {
+    return `${label} is temporarily unavailable. Please try again or select ${otherProvider}.`;
+  }
+
+  return `${label} could not generate a response. Please try again or select ${otherProvider}.`;
+}
+
 router.post("/chat/message", async (req, res): Promise<void> => {
   const parsed = SendMessageBody.safeParse(req.body);
   if (!parsed.success) {
@@ -35,7 +65,7 @@ router.post("/chat/message", async (req, res): Promise<void> => {
   const sessionId = getSessionId(req, res);
   const session = getSession(sessionId);
 
-  const { message, language = "en" } = parsed.data;
+  const { message, language = "en", provider = "openai" } = parsed.data;
 
   session.settings.language = language as "en" | "hi";
 
@@ -98,12 +128,26 @@ router.post("/chat/message", async (req, res): Promise<void> => {
     addGovernanceEvent(session, "masked", `Masked fields: ${inputResult.maskedFields.join(", ")}`, message);
   }
 
-  const chatHistory = session.messages.slice(-20).map((m) => ({
-    role: m.role as "user" | "assistant",
-    content: m.content,
-  }));
+  const chatHistory = session.messages
+    .filter((m) => m.id !== userMessage.id)
+    .slice(-20)
+    .map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    }));
 
-  const { response: aiRaw, explanation } = await generateAIResponse(inputResult.processedContent, chatHistory);
+  let aiRaw: string;
+  let explanation: string;
+  try {
+    ({ response: aiRaw, explanation } = await generateAIResponse(
+      inputResult.processedContent,
+      chatHistory,
+      provider,
+    ));
+  } catch (error) {
+    res.status(502).json({ error: getProviderErrorMessage(provider, error) });
+    return;
+  }
   const outputResult = processOutput(aiRaw, session);
 
   if (outputResult.wasBlocked) {

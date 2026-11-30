@@ -17,9 +17,18 @@ export const SendMessageBodyLanguage = {
   hi: "hi",
 } as const;
 
+export type SendMessageBodyProvider =
+  (typeof SendMessageBodyProvider)[keyof typeof SendMessageBodyProvider];
+
+export const SendMessageBodyProvider = {
+  openai: "openai",
+  gemini: "gemini",
+} as const;
+
 export interface SendMessageBody {
   message: string;
   language?: SendMessageBodyLanguage;
+  provider?: SendMessageBodyProvider;
 }
 
 export type GovernanceActionType =
