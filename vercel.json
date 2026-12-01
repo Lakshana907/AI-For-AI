@@ -1,9 +1,9 @@
 {
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "PORT=5173 BASE_PATH=/ pnpm --filter @workspace/ai-governance build",
+  "buildCommand": "pnpm --filter @workspace/api-server build && PORT=5173 BASE_PATH=/ pnpm --filter @workspace/ai-governance build",
   "outputDirectory": "artifacts/ai-governance/dist/public",
   "functions": {
-    "api/index.ts": {
+    "api/index.js": {
       "maxDuration": 60
     }
   },
