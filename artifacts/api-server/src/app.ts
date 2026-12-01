@@ -16,6 +16,18 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+app.use((req, _res, next) => {
+  const requestUrl = new URL(req.url ?? "/", "https://vercel.local");
+  const apiPath = requestUrl.searchParams.get("__path");
+
+  if (apiPath !== null) {
+    requestUrl.searchParams.delete("__path");
+    req.url = `/api/${apiPath.replace(/^\/+/, "")}${requestUrl.search}`;
+  }
+
+  next();
+});
+
 app.use(
   pinoHttp({
     logger,
