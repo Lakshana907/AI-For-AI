@@ -2,6 +2,10 @@
 
 **An Intelligent Governance Layer for Safer, Transparent, and Responsible AI Interactions.**
 
+## 🌐 Live Demo
+
+**Try the Application:** [AI for AI – Live Website](https://ai-for-9yosvfrvc-lakshanav717-3908.vercel.app/)
+
 ## 📌 About the Project
 
 The rapid growth of Artificial Intelligence has increased concerns about personal data privacy, transparency, ethical usage, and accountability.
